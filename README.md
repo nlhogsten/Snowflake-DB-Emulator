@@ -1,86 +1,84 @@
 # Snowflake Database Emulator ❄️
 
-Welcome! This project is a simplified demonstration of how we can "emulate" (copy the behavior of) a powerful cloud database called **Snowflake** using simple, free tools on our own computer.
+The **Snowflake Database Emulator** is a specialized local development utility designed to simulate the behavior of a Snowflake cloud data warehouse using a local PostgreSQL stack. This allows engineers to develop, test, and validate data-intensive applications without incurring cloud computation costs or requiring active network connectivity.
 
 ---
 
-## 📚 Core Concepts for Beginners
+## 🛠️ Technical Architecture
 
-If you are new to web development or data science, here is what is happening under the hood:
+### 1. Data Persistence Core (PostgreSQL)
+We leverage **PostgreSQL 15** as the local storage engine. While Snowflake and PostgreSQL have different underlying architectures (Columnar vs Row-based), PostgreSQL's support for standard SQL and binary JSON (`JSONB`) makes it an ideal candidate for emulating Snowflake's relational and semi-structured (`VARIANT`) data types.
 
-### 1. What is Snowflake?
-Snowflake is a "Cloud Data Warehouse." Imagine a massive, super-fast library in the sky that stores billions of records. Companies use it to analyze data. However, Snowflake only exists in the cloud—you can't "install" it on your laptop. 
+### 2. SQL Dialect Emulation (Adapter Pattern)
+A key challenge in Snowflake emulation is the discrepancy in SQL dialect parameters.
+- **Snowflake** utilizes positional `?` placeholders for parameter binding.
+- **PostgreSQL** requires numbered `$n` placeholders.
 
-### 2. What is Docker?
-Think of Docker as a **shipping container** for software. Instead of worrying about whether your laptop has the right version of a database installed, Docker lets us download a "container" that has everything already set up and ready to go.
+Our `SnowflakeConnector` implements a light-weight transformation layer that dynamically translates Snowflake-compliant SQL strings into PostgreSQL-compatible queries at runtime. This maintains code transparency and ensures that business logic remains vendor-agnostic.
 
-### 3. What is Express?
-Express is a "Web Server" framework for Node.js. Think of it like a **restaurant waiter**. When you (the customer) send a request to a specific URL, the waiter (Express) goes to the kitchen (the Database), gets your data, and brings it back to you.
-
-### 4. What is PostgreSQL?
-Since we can't run Snowflake locally, we use a different database called **PostgreSQL**. It is very similar to Snowflake but can run easily on any computer. 
-
----
-
-## 🛠️ How it Works (The "Magic")
-
-The biggest challenge with using PostgreSQL to mimic Snowflake is that they speak slightly different "languages" (dialects) of SQL.
-
-- **Snowflake** uses `?` when it wants to fill in a blank (e.g., `SELECT * FROM users WHERE id = ?`).
-- **Postgres** uses `$1, $2, $3` (e.g., `SELECT * FROM users WHERE id = $1`).
-
-Inside `src/connector.ts`, we wrote a "Translator" that automatically finds every `?` and changes it to the `$n` version that Postgres understands. This lets us write code for Snowflake but run it on our local machine!
+### 3. Containerized Infrastructure (Docker)
+The environment is fully containerized using **Docker Compose**, ensuring parity across development environments.
+- **Mock DB**: An isolated PostgreSQL instance pre-configured with project-specific DDLs.
+- **Adminer**: A web-based database management interface for real-time data inspection.
 
 ---
 
-## 🚀 How to Run the Project
+## 🚀 Getting Started
 
-Follow these steps in order:
+### Prerequisites
+- Docker & Docker Compose
+- Node.js (v18+)
+- npm
 
-### 1. Start the Containers (The Infrastructure)
-First, we need to start the "shipping containers" that hold our database.
+### 1. Initialize Infrastructure
+Spin up the containerized database and management tools:
 ```bash
 npm run db:up
 ```
-*This starts a Postgres database and a visual tool called Adminer.*
 
-### 2. Install the Project Parts
-Open a terminal in this folder and run:
+### 2. Environment Setup
+Install the necessary Node.js dependencies for the emulation server:
 ```bash
 npm install
 ```
-*This downloads all the "ingredients" (libraries) our Express server needs to run.*
 
-### 3. Start the Server
-Now, start the "Waiter" (Express):
+### 3. Launch Emulator Server
+Start the Express-based emulation server in development mode:
 ```bash
 npm run dev
 ```
 
 ---
 
-## 🔍 Exploring the System
+## 📊 Presentation Endpoints
 
-Once everything is running, you have two cool tools to check out:
+### Data Retrieval (`GET /orders`)
+Retrieves all records currently persisted in the mock Snowflake environment.
+```bash
+curl http://localhost:3000/orders
+```
 
-### 1. The Database UI (Adminer)
-Go to **[http://localhost:8085](http://localhost:8085)** in your browser.
-- **System**: PostgreSQL
-- **Server**: snowflake-mock
-- **Username**: snowflake_user
-- **Password**: snowflake_password
-- **Database**: snowflake_db
+### External Ingestion Simulation (`POST /sync`)
+Simulates a common enterprise workflow where data is fetched from an external source (upstream database/API) and ingested into the Snowflake warehouse.
+```bash
+curl -X POST http://localhost:3000/sync
+```
+- **Process**: Fetches mock payloads -> Translates SQL -> Persists via positional binds -> Confirms sync.
 
-*Here you can see the `orders` table and even add your own data!*
-
-### 2. The API (Express)
-You can visit **[http://localhost:3000/orders](http://localhost:3000/orders)** to see the data being pulled directly from the database and served as JSON.
+### Raw Query Emulation (`POST /query`)
+Submit raw Snowflake SQL using `?` syntax to see the emulation in action.
+```bash
+curl -X POST http://localhost:3000/query \
+     -H "Content-Type: application/json" \
+     -d '{ "sql": "SELECT * FROM orders WHERE location_name = ?", "binds": ["Draper Store"] }'
+```
 
 ---
 
-## 📂 Project Breakdown
+## 📂 Repository Structure
 
-- `docker-compose.yml`: The instructions for Docker on how to build our database.
-- `init.sql`: A "seed" script that creates our tables and adds some sample data automatically.
-- `src/connector.ts`: The "Translator" that makes Postgres act like Snowflake.
-- `src/server.ts`: The API that serves the data to your browser.
+- `docker-compose.yml`: Infrastructure-as-code definition for mock services.
+- `init.sql`: Bootstrap DDL and seed data.
+- `src/connector.ts`: Core SQL translation and database adapter logic.
+- `src/server.ts`: RESTful API surface for interacting with the emulator.
+- `src/services/MockExternalService.ts`: Simulation logic for upstream data providers.

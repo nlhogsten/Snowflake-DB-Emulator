@@ -10,7 +10,7 @@ services:
     ports:
       - "5439:5432"
     volumes:
-      - snowflake-mock-data:/var/lib/postgresql/data
+      - snowflake-presentation-data:/var/lib/postgresql/data
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
 
   adminer:
@@ -23,4 +23,4 @@ services:
       - snowflake-mock
 
 volumes:
-  snowflake-mock-data:
+  snowflake-presentation-data:
