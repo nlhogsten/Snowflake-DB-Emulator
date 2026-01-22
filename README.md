@@ -48,6 +48,20 @@ Start the Express-based emulation server in development mode:
 npm run dev
 ```
 
+### 4. Database Management
+To stop the environment and remove containers:
+```bash
+npm run db:down
+```
+
+### 5. Database Visibility (Adminer)
+Monitor the emulated database in real-time via **[http://localhost:8085](http://localhost:8085)**.
+- **System**: `PostgreSQL`
+- **Server**: `snowflake-mock`
+- **Username**: `snowflake_user`
+- **Password**: `snowflake_password`
+- **Database**: `snowflake_db`
+
 ---
 
 ## 📊 Presentation Endpoints
